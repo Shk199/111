@@ -12,7 +12,10 @@ data class DhikrItem(
     val todayCount: Int = 0,
     val totalCount: Int = 0,
     val lastUpdatedDate: String = "",
-    val orderIndex: Int = 0
+    val orderIndex: Int = 0,
+    val category: String = "general",
+    val chapter: String = "",
+    val isFavorite: Boolean = false
 ) {
     val isTargetOpen: Boolean
         get() = targetCount <= 0

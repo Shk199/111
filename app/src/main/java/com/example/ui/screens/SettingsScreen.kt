@@ -1,8 +1,11 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import com.example.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -226,6 +229,8 @@ private fun MainSettingsList(
     onNavigate: (SettingsDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val versionName = remember(context) { getAppVersionName(context) }
     val morningFormatted = String.format("%02d:%02d", morningHour, morningMinute)
     val eveningFormatted = String.format("%02d:%02d", eveningHour, eveningMinute)
 
@@ -345,7 +350,7 @@ private fun MainSettingsList(
             // 5. عام / حول التطبيق
             SettingsMenuItemRow(
                 title = "حول التطبيق",
-                subtitle = "الإصدار 1.2.0 • يعمل بدون إنترنت • معلومات المسبحة",
+                subtitle = "الإصدار $versionName • يعمل بدون إنترنت • معلومات المسبحة",
                 icon = Icons.Default.Info,
                 iconTint = TextSecondary,
                 onClick = { onNavigate(SettingsDestination.ABOUT) },
@@ -1503,8 +1508,10 @@ private fun AboutSubScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
 
+                    val aboutContext = LocalContext.current
+                    val aboutVersionName = remember(aboutContext) { getAppVersionName(aboutContext) }
                     Text(
-                        text = "الإصدار 1.2.0 • صدقة جارية",
+                        text = "الإصدار $aboutVersionName • صدقة جارية",
                         style = MaterialTheme.typography.labelMedium.copy(
                             color = AccentGold,
                             fontWeight = FontWeight.SemiBold
@@ -1593,3 +1600,21 @@ private fun AboutSubScreen(
         Spacer(modifier = Modifier.height(30.dp))
     }
 }
+
+private fun getAppVersionName(context: Context): String {
+    return try {
+        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(0)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }
+        packageInfo.versionName ?: BuildConfig.VERSION_NAME
+    } catch (_: Exception) {
+        BuildConfig.VERSION_NAME
+    }
+}
+

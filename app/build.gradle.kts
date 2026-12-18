@@ -10,18 +10,12 @@ android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
-  val appVersionName = "1.0.3"
-  val versionParts = appVersionName.split(".").map { it.toIntOrNull() ?: 0 }
-  val appVersionCode = (versionParts.getOrElse(0) { 1 } * 10000) +
-      (versionParts.getOrElse(1) { 0 } * 100) +
-      versionParts.getOrElse(2) { 0 }
-
   defaultConfig {
     applicationId = "com.aistudio.eleganttasbeeh.mzhq"
     minSdk = 24
     targetSdk = 36
-    versionCode = appVersionCode
-    versionName = appVersionName
+    versionCode = 10202
+    versionName = "1.0.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -127,8 +121,15 @@ dependencies {
 // Automatically copy release artifacts to the root /Release directory with every build
 val targetReleaseDir = layout.projectDirectory.dir("../Release")
 
+tasks.register<Delete>("cleanReleaseFolder") {
+  group = "distribution"
+  description = "Deletes the root /Release directory and its old artifacts"
+  delete(targetReleaseDir)
+}
+
 tasks.register<Copy>("copyReleaseApk") {
   group = "distribution"
+  mustRunAfter("cleanReleaseFolder")
   from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
   into(targetReleaseDir)
   rename { "Release.apk" }
@@ -136,6 +137,7 @@ tasks.register<Copy>("copyReleaseApk") {
 
 tasks.register<Copy>("copyReleaseBundle") {
   group = "distribution"
+  mustRunAfter("cleanReleaseFolder")
   from(layout.buildDirectory.file("outputs/bundle/release/app-release.aab"))
   into(targetReleaseDir)
   rename { "Release.aab" }
@@ -143,8 +145,8 @@ tasks.register<Copy>("copyReleaseBundle") {
 
 tasks.register("exportReleaseArtifacts") {
   group = "distribution"
-  description = "Copies release APK and AAB to root /Release directory"
-  dependsOn("copyReleaseApk", "copyReleaseBundle")
+  description = "Cleans and copies release APK and AAB to root /Release directory"
+  dependsOn("cleanReleaseFolder", "copyReleaseApk", "copyReleaseBundle")
 }
 
 tasks.matching { it.name == "assembleRelease" }.configureEach {

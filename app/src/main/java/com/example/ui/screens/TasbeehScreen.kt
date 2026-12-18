@@ -30,8 +30,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -79,6 +77,19 @@ import com.example.ui.theme.PrimaryPurpleVibrant
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.UthmanicFontFamily
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.data.local.AzkarCatalogMeta
 import com.example.util.ShakeDetector
 
 @Composable
@@ -362,51 +373,16 @@ fun TasbeehScreen(
                     }
                 }
 
-                DropdownMenu(
-                    expanded = dropdownExpanded,
-                    onDismissRequest = { dropdownExpanded = false },
-                    modifier = Modifier
-                        .fillMaxWidth(0.9f)
-                        .background(CardBackgroundVariant)
-                        .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
-                ) {
-                    azkarList.forEach { dhikr ->
-                        DropdownMenuItem(
-                            text = {
-                                Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                    Text(
-                                        text = dhikr.arabicText,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = UthmanicFontFamily,
-                                            color = if (dhikr.id == selectedDhikr?.id) PrimaryPurpleLight else TextPrimary,
-                                            fontWeight = if (dhikr.id == selectedDhikr?.id) FontWeight.Bold else FontWeight.Normal,
-                                            fontSize = 17.sp
-                                        ),
-                                        maxLines = 2
-                                    )
-                                    Text(
-                                        text = "المستهدف: ${if (dhikr.targetCount > 0) "${dhikr.targetCount} مرة" else "مفتوح"}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = TextSecondary
-                                        )
-                                    )
-                                }
-                            },
-                            onClick = {
-                                onSelectDhikr(dhikr)
-                                dropdownExpanded = false
-                            },
-                            trailingIcon = if (dhikr.id == selectedDhikr?.id) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "المحدد حالياً",
-                                        tint = PrimaryPurple
-                                    )
-                                }
-                            } else null
-                        )
-                    }
+                if (dropdownExpanded) {
+                    DhikrGroupedPickerSheet(
+                        azkarList = azkarList,
+                        selectedDhikr = selectedDhikr,
+                        onSelectDhikr = { dhikr ->
+                            onSelectDhikr(dhikr)
+                            dropdownExpanded = false
+                        },
+                        onDismiss = { dropdownExpanded = false }
+                    )
                 }
             }
 
@@ -780,5 +756,158 @@ fun TasbeehScreen(
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.border(1.dp, CardBorder, RoundedCornerShape(20.dp))
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DhikrGroupedPickerSheet(
+    azkarList: List<DhikrItem>,
+    selectedDhikr: DhikrItem?,
+    onSelectDhikr: (DhikrItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val grouped = remember(azkarList) { azkarList.groupBy { it.category } }
+    var expandedCategories by remember(azkarList.size, selectedDhikr?.category) {
+        mutableStateOf(
+            setOfNotNull(
+                AzkarCatalogMeta.CATEGORY_GENERAL,
+                selectedDhikr?.category
+            )
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = CardBackground,
+        contentColor = TextPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 520.dp)
+                .padding(horizontal = 16.dp)
+        ) {
+            Text(
+                text = "اختر الذكر للتسبيح",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                grouped.forEach { (categoryKey, itemsInCat) ->
+                    val catMeta = AzkarCatalogMeta.getCategoryMeta(categoryKey)
+                    val isExpanded = grouped.size <= 1 || categoryKey in expandedCategories
+
+                    if (grouped.size > 1) {
+                        item(key = "picker_header_$categoryKey") {
+                            Surface(
+                                onClick = {
+                                    expandedCategories = if (isExpanded) {
+                                        expandedCategories - categoryKey
+                                    } else {
+                                        expandedCategories + categoryKey
+                                    }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = CardBackgroundVariant,
+                                border = BorderStroke(1.dp, CardBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(text = catMeta.emoji, fontSize = 18.sp)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "${catMeta.title} (${itemsInCat.size})",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                color = TextPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                        contentDescription = if (isExpanded) "طي الفئة" else "عرض الفئة",
+                                        tint = PrimaryPurpleLight,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (isExpanded) {
+                        items(itemsInCat, key = { "picker_item_${it.id}" }) { dhikr ->
+                            val isSelected = dhikr.id == selectedDhikr?.id
+                            Surface(
+                                onClick = { onSelectDhikr(dhikr) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) MutedPurple else CardBackgroundVariant,
+                                border = BorderStroke(1.dp, if (isSelected) PrimaryPurple else CardBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dhikr.arabicText,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = UthmanicFontFamily,
+                                                color = if (isSelected) PrimaryPurpleLight else TextPrimary,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                fontSize = 17.sp
+                                            ),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        val chapterLabel = if (dhikr.chapter.isNotBlank()) "${dhikr.chapter} • " else ""
+                                        val targetLabel = if (dhikr.targetCount > 0) "${dhikr.targetCount} مرة" else "مفتوح"
+                                        Text(
+                                            text = "${chapterLabel}المستهدف: $targetLabel",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = TextSecondary
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (isSelected) {
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = "المحدد حالياً",
+                                            tint = PrimaryPurple,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

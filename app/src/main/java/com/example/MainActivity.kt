@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bubble.SmartTasbeehManager
+import com.example.data.model.MorningEveningCategory
 import com.example.ui.TasbeehViewModel
 import com.example.ui.components.AppTab
 import com.example.ui.components.BottomNavBar
@@ -178,6 +179,7 @@ fun TasbeehApp(
 
     var currentTab by remember { mutableStateOf(AppTab.TASBEEH) }
     var settingsDestination by remember { mutableStateOf(SettingsDestination.MAIN) }
+    var morningEveningInitialCategory by remember { mutableStateOf(MorningEveningCategory.MORNING) }
     var showSplashScreen by remember { mutableStateOf(true) }
 
     // Intercept volume keys only when on the Tasbeeh tab and feature is enabled
@@ -256,6 +258,21 @@ fun TasbeehApp(
                                 onSelectForTasbeeh = { dhikr ->
                                     viewModel.selectDhikr(dhikr)
                                     currentTab = AppTab.TASBEEH
+                                },
+                                onToggleFavorite = { dhikr ->
+                                    viewModel.toggleFavorite(dhikr)
+                                },
+                                onOpenMorningEvening = { category ->
+                                    morningEveningInitialCategory = category
+                                    currentTab = AppTab.MORNING_EVENING
+                                },
+                                onOpenMorningEveningReminderSettings = {
+                                    settingsDestination = SettingsDestination.MORNING_EVENING_REMINDER
+                                    currentTab = AppTab.SETTINGS
+                                },
+                                onOpenSalawatReminderSettings = {
+                                    settingsDestination = SettingsDestination.SALAWAT_REMINDER
+                                    currentTab = AppTab.SETTINGS
                                 }
                             )
                         }
@@ -278,7 +295,8 @@ fun TasbeehApp(
                                 onNavigateToSettings = {
                                     settingsDestination = SettingsDestination.MORNING_EVENING_REMINDER
                                     currentTab = AppTab.SETTINGS
-                                }
+                                },
+                                initialCategory = morningEveningInitialCategory
                             )
                         }
                         AppTab.SALAWAT -> {

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.DailyStat
 import com.example.data.model.DhikrItem
@@ -13,7 +14,7 @@ import kotlinx.coroutines.launch
 
 @Database(
     entities = [DhikrItem::class, DailyStat::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class TasbeehDatabase : RoomDatabase() {
@@ -24,20 +25,30 @@ abstract class TasbeehDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: TasbeehDatabase? = null
 
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE azkar ADD COLUMN category TEXT NOT NULL DEFAULT 'general'")
+                db.execSQL("ALTER TABLE azkar ADD COLUMN chapter TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE azkar ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): TasbeehDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     TasbeehDatabase::class.java,
                     "elegant_tasbeeh.db"
-                ).addCallback(DatabaseCallback())
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .addCallback(DatabaseCallback())
                     .build()
                 INSTANCE = instance
                 instance
             }
         }
 
-        val INITIAL_AZKAR = listOf(
+        val GENERAL_AZKAR = listOf(
             DhikrItem(
                 id = 1,
                 arabicText = "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
@@ -137,6 +148,21 @@ abstract class TasbeehDatabase : RoomDatabase() {
                 orderIndex = 14
             )
         )
+
+        val INITIAL_AZKAR: List<DhikrItem> =
+            GENERAL_AZKAR +
+                PrayerAzkarData.PRAYER_AZKAR +
+                FoodHomeClothingAzkarData.FOOD_AZKAR +
+                FoodHomeClothingAzkarData.HOME_AZKAR +
+                FoodHomeClothingAzkarData.CLOTHING_AZKAR +
+                SleepHardshipAzkarData.SLEEP_AZKAR +
+                SleepHardshipAzkarData.HARDSHIP_AZKAR +
+                IllnessTravelHajjAzkarData.ILLNESS_AZKAR +
+                IllnessTravelHajjAzkarData.TRAVEL_AZKAR +
+                IllnessTravelHajjAzkarData.HAJJ_AZKAR +
+                StudyFamilySocialAzkarData.STUDY_AZKAR +
+                StudyFamilySocialAzkarData.FAMILY_AZKAR +
+                StudyFamilySocialAzkarData.SOCIAL_AZKAR
     }
 
     private class DatabaseCallback : RoomDatabase.Callback() {

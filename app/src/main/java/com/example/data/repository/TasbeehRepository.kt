@@ -65,4 +65,8 @@ class TasbeehRepository(private val dao: TasbeehDao) {
     suspend fun updateDhikr(dhikr: DhikrItem) = withContext(Dispatchers.IO) {
         dao.updateDhikr(dhikr)
     }
+
+    suspend fun toggleFavorite(dhikrId: Int, isFavorite: Boolean) = withContext(Dispatchers.IO) {
+        dao.setFavorite(dhikrId, isFavorite)
+    }
 }

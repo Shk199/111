@@ -97,9 +97,13 @@ fun MorningEveningScreen(
     onSelectRepeat: (Int) -> Unit,
     onTestReminder: (Boolean) -> Unit = {},
     onNavigateToSettings: (() -> Unit)? = null,
+    initialCategory: MorningEveningCategory = MorningEveningCategory.MORNING,
     modifier: Modifier = Modifier
 ) {
-    var selectedCategory by remember { mutableStateOf(MorningEveningCategory.MORNING) }
+    var selectedCategory by remember { mutableStateOf(initialCategory) }
+    androidx.compose.runtime.LaunchedEffect(initialCategory) {
+        selectedCategory = initialCategory
+    }
     var showReminderSettings by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(

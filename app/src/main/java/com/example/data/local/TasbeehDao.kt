@@ -33,6 +33,9 @@ interface TasbeehDao {
     @Query("UPDATE azkar SET todayCount = 0 WHERE id = :id")
     suspend fun resetDhikrTodayCount(id: Int)
 
+    @Query("UPDATE azkar SET isFavorite = :isFavorite WHERE id = :id")
+    suspend fun setFavorite(id: Int, isFavorite: Boolean)
+
     @Query("UPDATE azkar SET todayCount = 0 WHERE lastUpdatedDate != :currentDate")
     suspend fun resetOutdatedTodayCounts(currentDate: String)
 

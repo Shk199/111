@@ -220,6 +220,12 @@ class TasbeehViewModel(
         com.example.util.TasbeehSettingsManager.setSavedSelectedGoal(context, goal)
     }
 
+    fun toggleFavorite(dhikr: DhikrItem) {
+        viewModelScope.launch {
+            repository.toggleFavorite(dhikr.id, !dhikr.isFavorite)
+        }
+    }
+
     fun onTasbeehClick() {
         val context = getApplication<Application>()
         val dhikr = _selectedDhikr.value ?: return

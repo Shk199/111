@@ -58,8 +58,16 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.UthmanicFontFamily
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.IconButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.data.local.AzkarCatalogMeta
 
 @Composable
 fun StatsScreen(
@@ -438,46 +446,129 @@ fun StatsScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    azkarList.forEachIndexed { i, dhikr ->
+                    val groupedAzkar = remember(azkarList) {
+                        azkarList.groupBy { it.category }
+                    }
+                    var expandedCategories by remember(azkarList.size) {
+                        mutableStateOf(
+                            groupedAzkar.filter { (cat, items) ->
+                                cat == AzkarCatalogMeta.CATEGORY_GENERAL || items.any { it.todayCount > 0 }
+                            }.keys
+                        )
+                    }
+
+                    groupedAzkar.entries.forEachIndexed { catIndex, (categoryKey, itemsInCat) ->
+                        val catMeta = AzkarCatalogMeta.getCategoryMeta(categoryKey)
+                        val isExpanded = categoryKey in expandedCategories
+                        val categoryTodaySum = itemsInCat.sumOf { it.todayCount }
+
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = dhikr.arabicText,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = UthmanicFontFamily,
-                                        color = TextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp
-                                    ),
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "${dhikr.todayCount} تسبيحة",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = PrimaryPurpleLight,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
+                            if (groupedAzkar.size > 1) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(CardBackgroundVariant)
+                                        .border(1.dp, CardBorder, RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            expandedCategories = if (isExpanded) {
+                                                expandedCategories - categoryKey
+                                            } else {
+                                                expandedCategories + categoryKey
+                                            }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(text = catMeta.emoji, fontSize = 18.sp)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "${catMeta.title} (${itemsInCat.size})",
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                color = TextPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "$categoryTodaySum تسبيحة",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = PrimaryPurpleLight,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Icon(
+                                            imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = if (isExpanded) "طي الفئة" else "عرض الفئة",
+                                            tint = TextSecondary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            val target = if (dhikr.targetCount > 0) dhikr.targetCount else 100
-                            val progress = (dhikr.todayCount.toFloat() / target).coerceIn(0f, 1f)
-                            LinearProgressIndicator(
-                                progress = { progress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(RoundedCornerShape(2.dp)),
-                                color = PrimaryPurple,
-                                trackColor = MutedPurple
-                            )
-                            if (i < azkarList.size - 1) {
+
+                            if (groupedAzkar.size <= 1 || isExpanded) {
+                                itemsInCat.forEachIndexed { i, dhikr ->
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = dhikr.arabicText,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontFamily = UthmanicFontFamily,
+                                                        color = TextPrimary,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 17.sp
+                                                    ),
+                                                    maxLines = 1
+                                                )
+                                                if (dhikr.chapter.isNotBlank()) {
+                                                    Text(
+                                                        text = dhikr.chapter,
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            color = TextSecondary
+                                                        ),
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = "${dhikr.todayCount} تسبيحة",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    color = PrimaryPurpleLight,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        val target = if (dhikr.targetCount > 0) dhikr.targetCount else 100
+                                        val progress = (dhikr.todayCount.toFloat() / target).coerceIn(0f, 1f)
+                                        LinearProgressIndicator(
+                                            progress = { progress },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(4.dp)
+                                                .clip(RoundedCornerShape(2.dp)),
+                                            color = PrimaryPurple,
+                                            trackColor = MutedPurple
+                                        )
+                                        if (i < itemsInCat.size - 1) {
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            if (catIndex < groupedAzkar.size - 1) {
                                 Spacer(modifier = Modifier.height(12.dp))
                             }
                         }
