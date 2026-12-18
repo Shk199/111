@@ -31,12 +31,19 @@ enum class AzkarBannerPeriod(
         emoji = "🌙",
         title = "أذكار النوم",
         subtitle = "ادعُ الله قبل النوم"
+    ),
+    RUQYAH(
+        id = "ruqyah",
+        emoji = "🛡️",
+        title = "الرقية الشرعية",
+        subtitle = "احمِ نفسك في كل وقت"
     )
 }
 
 /**
  * ثوابت ومواعيد التبديل التلقائي لبانر صفحة الأذكار حسب التوقيت المحلي للجهاز.
- * التعديل على الساعات هنا ينعكس تلقائياً على حساب الشريحة الحالية وترتيبها الدائري.
+ * التعديل على الساعات هنا ينعكس تلقائياً على حساب الشريحة الحالية وترتيبها الدائري،
+ * مع بقاء شريحة الرقية الشرعية ثابتة كشريحة خامسة غير مرتبطة بوقت.
  */
 object AzkarBannerSchedule {
     const val MORNING_START_HOUR = 4        // 04:00 - 11:59
@@ -78,7 +85,7 @@ object AzkarBannerSchedule {
 
     fun getOrderedSlidesForPeriod(currentPeriod: AzkarBannerPeriod): List<AzkarBannerSlide> {
         val startIndex = DAILY_CYCLE.indexOf(currentPeriod).coerceAtLeast(0)
-        return List(DAILY_CYCLE.size) { offset ->
+        val timedSlides = List(DAILY_CYCLE.size) { offset ->
             val period = DAILY_CYCLE[(startIndex + offset) % DAILY_CYCLE.size]
             AzkarBannerSlide(
                 id = period.id,
@@ -88,6 +95,14 @@ object AzkarBannerSchedule {
                 subtitle = period.subtitle
             )
         }
+        val staticRuqyahSlide = AzkarBannerSlide(
+            id = AzkarBannerPeriod.RUQYAH.id,
+            period = AzkarBannerPeriod.RUQYAH,
+            emoji = AzkarBannerPeriod.RUQYAH.emoji,
+            title = AzkarBannerPeriod.RUQYAH.title,
+            subtitle = AzkarBannerPeriod.RUQYAH.subtitle
+        )
+        return timedSlides + staticRuqyahSlide
     }
 
     fun millisUntilNextMinute(calendar: Calendar = Calendar.getInstance()): Long {

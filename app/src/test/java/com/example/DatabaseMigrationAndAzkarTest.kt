@@ -82,17 +82,24 @@ class DatabaseMigrationAndAzkarTest {
         assertEquals("", preserved.chapter)
         assertFalse(preserved.isFavorite)
 
-        // All 14 general + 56 prayer + 94 new categories = 164 items with unique IDs
-        assertEquals(164, TasbeehDatabase.INITIAL_AZKAR.size)
+        // All 14 general + 56 prayer + 94 categories + 7 new ruqyah = 171 items with unique IDs
+        assertEquals(171, TasbeehDatabase.INITIAL_AZKAR.size)
         assertEquals(TasbeehDatabase.INITIAL_AZKAR.size, TasbeehDatabase.INITIAL_AZKAR.map { it.id }.distinct().size)
         assertEquals(TasbeehDatabase.INITIAL_AZKAR.size, allAzkar.size)
         assertTrue(allAzkar.any { it.id == 1000 && it.category == "prayer" })
         assertTrue(allAzkar.any { it.id == 1055 && it.category == "prayer" })
         assertTrue(allAzkar.any { it.id == 1100 && it.category == "food" })
         assertTrue(allAzkar.any { it.id == 1193 && it.category == "social" })
+        assertTrue(allAzkar.any { it.id == 1200 && it.category == "ruqyah" })
+        assertTrue(allAzkar.any { it.id == 1206 && it.category == "ruqyah" })
         AzkarCatalogMeta.ALL_CATEGORIES.forEach { meta ->
             assertTrue("Missing items for category ${meta.key}", allAzkar.any { it.category == meta.key })
         }
+
+        // Verify Ruqyah category builder combines 7 new DB items + 5 reused existing items = 12 distinct items
+        val ruqyahViewItems = com.example.data.local.RuqyahAzkarData.buildRuqyahCategoryItems(allAzkar)
+        assertEquals(12, ruqyahViewItems.size)
+        assertEquals(12, ruqyahViewItems.map { it.id }.distinct().size)
 
         // Verify favorite toggle persists
         dao.setFavorite(1000, true)

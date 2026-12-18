@@ -162,7 +162,8 @@ abstract class TasbeehDatabase : RoomDatabase() {
                 IllnessTravelHajjAzkarData.HAJJ_AZKAR +
                 StudyFamilySocialAzkarData.STUDY_AZKAR +
                 StudyFamilySocialAzkarData.FAMILY_AZKAR +
-                StudyFamilySocialAzkarData.SOCIAL_AZKAR
+                StudyFamilySocialAzkarData.SOCIAL_AZKAR +
+                RuqyahAzkarData.RUQYAH_AZKAR
     }
 
     private class DatabaseCallback : RoomDatabase.Callback() {

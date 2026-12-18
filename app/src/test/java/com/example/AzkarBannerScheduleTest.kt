@@ -62,13 +62,14 @@ class AzkarBannerScheduleTest {
     }
 
     @Test
-    fun `ordered slides start with current period followed by circular daily order`() {
+    fun `ordered slides start with current period followed by circular daily order and static ruqyah 5th slide`() {
         assertEquals(
             listOf(
                 AzkarBannerPeriod.MORNING,
                 AzkarBannerPeriod.AFTER_PRAYER,
                 AzkarBannerPeriod.EVENING,
-                AzkarBannerPeriod.SLEEP
+                AzkarBannerPeriod.SLEEP,
+                AzkarBannerPeriod.RUQYAH
             ),
             AzkarBannerSchedule.getOrderedSlidesForPeriod(AzkarBannerPeriod.MORNING).map { it.period }
         )
@@ -78,7 +79,8 @@ class AzkarBannerScheduleTest {
                 AzkarBannerPeriod.AFTER_PRAYER,
                 AzkarBannerPeriod.EVENING,
                 AzkarBannerPeriod.SLEEP,
-                AzkarBannerPeriod.MORNING
+                AzkarBannerPeriod.MORNING,
+                AzkarBannerPeriod.RUQYAH
             ),
             AzkarBannerSchedule.getOrderedSlidesForPeriod(AzkarBannerPeriod.AFTER_PRAYER).map { it.period }
         )
@@ -88,19 +90,26 @@ class AzkarBannerScheduleTest {
                 AzkarBannerPeriod.EVENING,
                 AzkarBannerPeriod.SLEEP,
                 AzkarBannerPeriod.MORNING,
-                AzkarBannerPeriod.AFTER_PRAYER
+                AzkarBannerPeriod.AFTER_PRAYER,
+                AzkarBannerPeriod.RUQYAH
             ),
             AzkarBannerSchedule.getOrderedSlidesForPeriod(AzkarBannerPeriod.EVENING).map { it.period }
         )
 
+        val sleepSlides = AzkarBannerSchedule.getOrderedSlidesForPeriod(AzkarBannerPeriod.SLEEP)
         assertEquals(
             listOf(
                 AzkarBannerPeriod.SLEEP,
                 AzkarBannerPeriod.MORNING,
                 AzkarBannerPeriod.AFTER_PRAYER,
-                AzkarBannerPeriod.EVENING
+                AzkarBannerPeriod.EVENING,
+                AzkarBannerPeriod.RUQYAH
             ),
-            AzkarBannerSchedule.getOrderedSlidesForPeriod(AzkarBannerPeriod.SLEEP).map { it.period }
+            sleepSlides.map { it.period }
         )
+
+        val ruqyahSlide = sleepSlides.last()
+        assertEquals("الرقية الشرعية", ruqyahSlide.title)
+        assertEquals("احمِ نفسك في كل وقت", ruqyahSlide.subtitle)
     }
 }

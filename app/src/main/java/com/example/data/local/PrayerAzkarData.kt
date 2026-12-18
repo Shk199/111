@@ -21,6 +21,7 @@ object AzkarCatalogMeta {
     const val CATEGORY_FAMILY = "family"
     const val CATEGORY_SOCIAL = "social"
     const val CATEGORY_SLEEP = "sleep"
+    const val CATEGORY_RUQYAH = "ruqyah"
     const val CATEGORY_GENERAL = "general"
 
     const val DEFAULT_GENERAL_CHAPTER = "أذكار عامة"
@@ -41,6 +42,7 @@ object AzkarCatalogMeta {
         AzkarCategoryMeta(CATEGORY_FAMILY, "الزواج والأسرة", "💍"),
         AzkarCategoryMeta(CATEGORY_SOCIAL, "المعاملات والمجالس", "🤝"),
         AzkarCategoryMeta(CATEGORY_SLEEP, "النوم والاستيقاظ", "🌙"),
+        AzkarCategoryMeta(CATEGORY_RUQYAH, "الرقية الشرعية", "🛡️"),
         AzkarCategoryMeta(CATEGORY_GENERAL, "أذكار عامة", "📿")
     )
 
@@ -128,6 +130,8 @@ object AzkarCatalogMeta {
             StudyFamilySocialAzkarData.CHAPTER_SEEING_AFFLICTED,
             StudyFamilySocialAzkarData.CHAPTER_WHEN_PRAISED,
             StudyFamilySocialAzkarData.CHAPTER_BLESSING_ON_ADMIRATION -> "🌿"
+            RuqyahAzkarData.CHAPTER_RUQYAH_QURAN -> "📖"
+            RuqyahAzkarData.CHAPTER_RUQYAH_SUNNAH -> "🛡️"
             else -> getCategoryMeta(categoryKey).emoji
         }
     }

@@ -129,8 +129,9 @@ class TasbeehViewModel(
             }
         }
 
-        // Load Salawat prefs
+        // Load Salawat prefs (auto-enable on fresh install only)
         val context = getApplication<Application>()
+        SalawatScheduler.initializeDefaultIfFreshInstall(context)
         _isSalawatEnabled.value = SalawatScheduler.isReminderEnabled(context)
         _salawatInterval.value = SalawatScheduler.getIntervalMinutes(context)
 

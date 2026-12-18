@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -59,6 +62,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.local.AzkarCatalogMeta
 import com.example.data.local.AzkarCategoryMeta
+import com.example.data.local.RuqyahAzkarData
 import com.example.data.model.DhikrItem
 import com.example.ui.theme.AccentGold
 import com.example.ui.theme.AppBackground
@@ -121,9 +126,21 @@ data class AzkarChapterSummary(
     val count: Int
 )
 
+enum class AzkarSegment {
+    CATEGORIES,
+    FAVORITES
+}
+
 sealed class AzkarDetailTarget {
-    data class Category(val meta: AzkarCategoryMeta) : AzkarDetailTarget()
-    data class Chapter(val title: String, val categoryKey: String, val emoji: String) : AzkarDetailTarget()
+    abstract val storageKey: String
+
+    data class Category(val meta: AzkarCategoryMeta) : AzkarDetailTarget() {
+        override val storageKey: String get() = "cat_${meta.key}"
+    }
+
+    data class Chapter(val title: String, val categoryKey: String, val emoji: String) : AzkarDetailTarget() {
+        override val storageKey: String get() = "ch_${title}"
+    }
 }
 
 @Composable
@@ -273,6 +290,10 @@ private fun AzkarBannerSlideCard(
             PrimaryPurple.copy(alpha = 0.48f),
             CardBackground
         )
+        AzkarBannerPeriod.RUQYAH -> listOf(
+            PrimaryPurpleLight.copy(alpha = 0.30f),
+            CardBackground
+        )
     }
 
     val baseBackgroundColor = when (slide.period) {
@@ -280,6 +301,7 @@ private fun AzkarBannerSlideCard(
         AzkarBannerPeriod.EVENING -> MutedPurple
         AzkarBannerPeriod.SLEEP -> AppBackground
         AzkarBannerPeriod.AFTER_PRAYER -> CardBackground
+        AzkarBannerPeriod.RUQYAH -> CardBackgroundVariant
     }
 
     Card(
@@ -384,6 +406,23 @@ private fun AzkarBannerSlideCard(
                             color = PrimaryPurpleLight.copy(alpha = 0.10f),
                             radius = h * 0.28f,
                             center = Offset(w * 0.12f, h * 0.78f)
+                        )
+                    }
+                    AzkarBannerPeriod.RUQYAH -> {
+                        drawCircle(
+                            color = AccentGold.copy(alpha = 0.12f),
+                            radius = h * 0.62f,
+                            center = Offset(w * 0.5f, h * 0.22f)
+                        )
+                        drawCircle(
+                            color = PrimaryPurpleLight.copy(alpha = 0.15f),
+                            radius = h * 0.42f,
+                            center = Offset(w * 0.5f, h * 0.22f)
+                        )
+                        drawCircle(
+                            color = PrimaryPurple.copy(alpha = 0.16f),
+                            radius = h * 0.30f,
+                            center = Offset(w * 0.15f, h * 0.82f)
                         )
                     }
                 }
@@ -610,9 +649,20 @@ fun AzkarDetailsView(
     onBack: () -> Unit,
     onSelectForTasbeeh: (DhikrItem) -> Unit,
     onToggleFavorite: (DhikrItem) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    chipScrollState: ScrollState = rememberScrollState(),
+    selectedChapterFilter: String? = null,
+    onSelectedChapterFilterChange: ((String?) -> Unit)? = null,
+    shouldRestoreScroll: Boolean = false,
+    initialScrollPosition: () -> Pair<Int, Int> = { 0 to 0 },
+    initialChipScroll: () -> Int = { 0 },
+    onScrollRestored: () -> Unit = {},
+    onPersistScroll: (index: Int, offset: Int, chipScroll: Int) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
+
+    val coroutineScope = rememberCoroutineScope()
 
     val title = when (target) {
         is AzkarDetailTarget.Category -> target.meta.title
@@ -625,7 +675,13 @@ fun AzkarDetailsView(
 
     val baseItems = remember(target, allAzkar) {
         when (target) {
-            is AzkarDetailTarget.Category -> allAzkar.filter { it.category == target.meta.key }
+            is AzkarDetailTarget.Category -> {
+                if (target.meta.key == AzkarCatalogMeta.CATEGORY_RUQYAH) {
+                    RuqyahAzkarData.buildRuqyahCategoryItems(allAzkar)
+                } else {
+                    allAzkar.filter { it.category == target.meta.key }
+                }
+            }
             is AzkarDetailTarget.Chapter -> allAzkar.filter {
                 val resolvedChapter = it.chapter.ifBlank { AzkarCatalogMeta.DEFAULT_GENERAL_CHAPTER }
                 resolvedChapter == target.title
@@ -641,14 +697,48 @@ fun AzkarDetailsView(
         }
     }
 
-    var selectedChapterFilter by remember(target) { mutableStateOf<String?>(null) }
+    var localChapterFilter by remember(target) { mutableStateOf(selectedChapterFilter) }
+    val activeChapterFilter = if (onSelectedChapterFilterChange != null) {
+        selectedChapterFilter
+    } else {
+        localChapterFilter
+    }
 
-    val displayedItems = remember(baseItems, selectedChapterFilter) {
-        if (selectedChapterFilter == null) {
+    val displayedItems = remember(baseItems, activeChapterFilter) {
+        if (activeChapterFilter == null) {
             baseItems
         } else {
             baseItems.filter {
-                it.chapter.ifBlank { AzkarCatalogMeta.DEFAULT_GENERAL_CHAPTER } == selectedChapterFilter
+                it.chapter.ifBlank { AzkarCatalogMeta.DEFAULT_GENERAL_CHAPTER } == activeChapterFilter
+            }
+        }
+    }
+
+    LaunchedEffect(target.storageKey, shouldRestoreScroll, displayedItems.size) {
+        if (shouldRestoreScroll && displayedItems.isNotEmpty()) {
+            val (savedIndex, savedOffset) = initialScrollPosition()
+            val clampedIndex = savedIndex.coerceIn(0, (displayedItems.size - 1).coerceAtLeast(0))
+            if (clampedIndex > 0 || savedOffset > 0) {
+                listState.scrollToItem(clampedIndex, savedOffset)
+            }
+            val savedChipScroll = initialChipScroll()
+            if (savedChipScroll > 0) {
+                chipScrollState.scrollTo(savedChipScroll)
+            }
+            onScrollRestored()
+        }
+    }
+
+    LaunchedEffect(target.storageKey, shouldRestoreScroll) {
+        if (!shouldRestoreScroll) {
+            snapshotFlow {
+                Triple(
+                    listState.firstVisibleItemIndex,
+                    listState.firstVisibleItemScrollOffset,
+                    chipScrollState.value
+                )
+            }.collect { (index, offset, chipOffset) ->
+                onPersistScroll(index, offset, chipOffset)
             }
         }
     }
@@ -729,13 +819,20 @@ fun AzkarDetailsView(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
+                    .horizontalScroll(chipScrollState)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val allSelected = selectedChapterFilter == null
+                val allSelected = activeChapterFilter == null
                 Surface(
-                    onClick = { selectedChapterFilter = null },
+                    onClick = {
+                        if (onSelectedChapterFilterChange != null) {
+                            onSelectedChapterFilterChange(null)
+                        } else {
+                            localChapterFilter = null
+                        }
+                        coroutineScope.launch { listState.scrollToItem(0, 0) }
+                    },
                     shape = RoundedCornerShape(12.dp),
                     color = if (allSelected) PrimaryPurple else CardBackground,
                     border = BorderStroke(1.dp, if (allSelected) PrimaryPurpleLight else CardBorder)
@@ -751,9 +848,16 @@ fun AzkarDetailsView(
                 }
 
                 chaptersInCategory.forEach { chapterName ->
-                    val isSelected = selectedChapterFilter == chapterName
+                    val isSelected = activeChapterFilter == chapterName
                     Surface(
-                        onClick = { selectedChapterFilter = chapterName },
+                        onClick = {
+                            if (onSelectedChapterFilterChange != null) {
+                                onSelectedChapterFilterChange(chapterName)
+                            } else {
+                                localChapterFilter = chapterName
+                            }
+                            coroutineScope.launch { listState.scrollToItem(0, 0) }
+                        },
                         shape = RoundedCornerShape(12.dp),
                         color = if (isSelected) PrimaryPurple else CardBackground,
                         border = BorderStroke(1.dp, if (isSelected) PrimaryPurpleLight else CardBorder)
@@ -811,6 +915,7 @@ fun AzkarDetailsView(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -819,7 +924,7 @@ fun AzkarDetailsView(
             ) {
                 itemsIndexed(displayedItems, key = { _, item -> item.id }) { index, dhikr ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (target is AzkarDetailTarget.Category && selectedChapterFilter == null) {
+                        if (target is AzkarDetailTarget.Category && activeChapterFilter == null) {
                             val currentChapter = dhikr.chapter.ifBlank { AzkarCatalogMeta.DEFAULT_GENERAL_CHAPTER }
                             val prevChapter = if (index > 0) {
                                 displayedItems[index - 1].chapter.ifBlank { AzkarCatalogMeta.DEFAULT_GENERAL_CHAPTER }

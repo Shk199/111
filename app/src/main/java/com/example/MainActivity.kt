@@ -26,6 +26,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +44,7 @@ import com.example.ui.components.AppTab
 import com.example.ui.components.BottomNavBar
 import com.example.ui.screens.AzkarScreen
 import com.example.ui.screens.MorningEveningScreen
+import com.example.ui.screens.rememberAzkarReadingUiState
 import com.example.ui.screens.SalawatScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SettingsScreen
@@ -177,10 +179,14 @@ fun TasbeehApp(
         }
     }
 
-    var currentTab by remember { mutableStateOf(AppTab.TASBEEH) }
-    var settingsDestination by remember { mutableStateOf(SettingsDestination.MAIN) }
-    var morningEveningInitialCategory by remember { mutableStateOf(MorningEveningCategory.MORNING) }
-    var showSplashScreen by remember { mutableStateOf(true) }
+    var currentTabName by rememberSaveable { mutableStateOf(AppTab.TASBEEH.name) }
+    val currentTab = AppTab.entries.find { it.name == currentTabName } ?: AppTab.TASBEEH
+    var settingsDestinationName by rememberSaveable { mutableStateOf(SettingsDestination.MAIN.name) }
+    val settingsDestination = SettingsDestination.entries.find { it.name == settingsDestinationName } ?: SettingsDestination.MAIN
+    var morningEveningInitialCategoryName by rememberSaveable { mutableStateOf(MorningEveningCategory.MORNING.name) }
+    val morningEveningInitialCategory = MorningEveningCategory.entries.find { it.name == morningEveningInitialCategoryName } ?: MorningEveningCategory.MORNING
+    var showSplashScreen by rememberSaveable { mutableStateOf(true) }
+    val azkarReadingUiState = rememberAzkarReadingUiState(context)
 
     // Intercept volume keys only when on the Tasbeeh tab and feature is enabled
     DisposableEffect(currentTab, isVolumeKeysToCountEnabled, showSplashScreen) {
@@ -217,9 +223,9 @@ fun TasbeehApp(
                     BottomNavBar(
                         selectedTab = currentTab,
                         onTabSelected = {
-                            currentTab = it
+                            currentTabName = it.name
                             if (it == AppTab.SETTINGS) {
-                                settingsDestination = SettingsDestination.MAIN
+                                settingsDestinationName = SettingsDestination.MAIN.name
                             }
                         }
                     )
@@ -257,23 +263,24 @@ fun TasbeehApp(
                                 azkarList = azkarList,
                                 onSelectForTasbeeh = { dhikr ->
                                     viewModel.selectDhikr(dhikr)
-                                    currentTab = AppTab.TASBEEH
+                                    currentTabName = AppTab.TASBEEH.name
                                 },
                                 onToggleFavorite = { dhikr ->
                                     viewModel.toggleFavorite(dhikr)
                                 },
                                 onOpenMorningEvening = { category ->
-                                    morningEveningInitialCategory = category
-                                    currentTab = AppTab.MORNING_EVENING
+                                    morningEveningInitialCategoryName = category.name
+                                    currentTabName = AppTab.MORNING_EVENING.name
                                 },
                                 onOpenMorningEveningReminderSettings = {
-                                    settingsDestination = SettingsDestination.MORNING_EVENING_REMINDER
-                                    currentTab = AppTab.SETTINGS
+                                    settingsDestinationName = SettingsDestination.MORNING_EVENING_REMINDER.name
+                                    currentTabName = AppTab.SETTINGS.name
                                 },
                                 onOpenSalawatReminderSettings = {
-                                    settingsDestination = SettingsDestination.SALAWAT_REMINDER
-                                    currentTab = AppTab.SETTINGS
-                                }
+                                    settingsDestinationName = SettingsDestination.SALAWAT_REMINDER.name
+                                    currentTabName = AppTab.SETTINGS.name
+                                },
+                                readingUiState = azkarReadingUiState
                             )
                         }
                         AppTab.MORNING_EVENING -> {
@@ -293,8 +300,8 @@ fun TasbeehApp(
                                 onSelectRepeat = { viewModel.setMorningEveningRepeat(it) },
                                 onTestReminder = { isMorning -> viewModel.testMorningEveningReminder(isMorning) },
                                 onNavigateToSettings = {
-                                    settingsDestination = SettingsDestination.MORNING_EVENING_REMINDER
-                                    currentTab = AppTab.SETTINGS
+                                    settingsDestinationName = SettingsDestination.MORNING_EVENING_REMINDER.name
+                                    currentTabName = AppTab.SETTINGS.name
                                 },
                                 initialCategory = morningEveningInitialCategory
                             )
@@ -307,8 +314,8 @@ fun TasbeehApp(
                                 onSelectInterval = { viewModel.setSalawatInterval(it) },
                                 onTestReminder = { viewModel.testSalawatReminder() },
                                 onNavigateToSettings = {
-                                    settingsDestination = SettingsDestination.SALAWAT_REMINDER
-                                    currentTab = AppTab.SETTINGS
+                                    settingsDestinationName = SettingsDestination.SALAWAT_REMINDER.name
+                                    currentTabName = AppTab.SETTINGS.name
                                 }
                             )
                         }
@@ -337,7 +344,7 @@ fun TasbeehApp(
                                 onToggleShakeToCount = { viewModel.setShakeToCountEnabled(it, context) },
                                 onToggleVolumeKeysToCount = { viewModel.setVolumeKeysToCountEnabled(it, context) },
                                 currentDestination = settingsDestination,
-                                onDestinationChange = { settingsDestination = it }
+                                onDestinationChange = { settingsDestinationName = it.name }
                             )
                         }
                     }
